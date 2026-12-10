@@ -13,6 +13,9 @@ PlasmoidItem {
     // Most recently used first
     readonly property var teas: Tea.byLastUsed(Tea.parseTeas(Plasmoid.configuration.teas), lastUsed)
     readonly property url gaiwan: Qt.resolvedUrl("../icons/gaiwan.svg")
+    // Oriental look: serif type and cinnabar ink
+    readonly property string serif: "Noto Serif CJK SC"
+    readonly property color cinnabar: "#c23a2b"
 
     property var session: null
     property real now: Date.now()

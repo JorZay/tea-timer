@@ -33,14 +33,22 @@ PlasmaExtras.Representation {
                 PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 
+            Seal {
+                visible: !full.session
+                Layout.leftMargin: Kirigami.Units.smallSpacing
+                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                fontFamily: full.plasmoidItem.serif
+            }
+
             ColumnLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: full.session ? 0 : Kirigami.Units.smallSpacing
                 spacing: 0
 
                 PlasmaExtras.Heading {
                     Layout.fillWidth: true
                     level: 3
+                    font.family: full.plasmoidItem.serif
                     text: full.session ? full.session.name : i18n("Tea timer")
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
@@ -80,9 +88,19 @@ PlasmaExtras.Representation {
         }
     }
 
-    contentItem: Loader {
-        id: content
-        sourceComponent: full.session ? sessionView : teaList
+    contentItem: Item {
+        Mountains {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: Math.min(parent.height * 0.35, parent.width * 0.4)
+            color: Kirigami.Theme.textColor
+        }
+        Loader {
+            id: content
+            anchors.fill: parent
+            sourceComponent: full.session ? sessionView : teaList
+        }
     }
 
     Component {
@@ -90,6 +108,7 @@ PlasmaExtras.Representation {
         TeaList {
             teas: full.plasmoidItem.teas
             icon: full.plasmoidItem.gaiwan
+            fontFamily: full.plasmoidItem.serif
             onChosen: tea => full.plasmoidItem.open(tea)
         }
     }

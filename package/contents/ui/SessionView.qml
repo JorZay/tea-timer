@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 
@@ -25,42 +24,29 @@ ColumnLayout {
         Layout.margins: Kirigami.Units.largeSpacing
         Layout.bottomMargin: 0
 
-        readonly property real thickness: Kirigami.Units.smallSpacing * 1.5
-        readonly property real radius: (Math.min(width, height) - thickness) / 2
+        readonly property real thickness: Kirigami.Units.smallSpacing * 2.5
+        readonly property real radius: (Math.min(width, height) - thickness * 1.2) / 2
         readonly property real fraction: view.done ? 0
             : Math.min(1, view.plasmoidItem.remaining / (view.session.steeps[view.session.current] * 1000))
 
-        Shape {
+        // The whole infusion, faint, as an open ensō
+        Brush {
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                strokeColor: Qt.alpha(Kirigami.Theme.textColor, 0.15)
-                strokeWidth: dial.thickness
-                fillColor: "transparent"
-                PathAngleArc {
-                    centerX: dial.width / 2
-                    centerY: dial.height / 2
-                    radiusX: dial.radius
-                    radiusY: dial.radius
-                    startAngle: 0
-                    sweepAngle: 360
-                }
-            }
-            ShapePath {
-                strokeColor: dial.fraction > 0 ? Kirigami.Theme.highlightColor : "transparent"
-                strokeWidth: dial.thickness
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                PathAngleArc {
-                    centerX: dial.width / 2
-                    centerY: dial.height / 2
-                    radiusX: dial.radius
-                    radiusY: dial.radius
-                    startAngle: -90
-                    sweepAngle: 360 * dial.fraction
-                }
-            }
+            radius: dial.radius
+            thickness: dial.thickness
+            color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            startAngle: -78
+            sweep: 336
+            tail: 0.3
+        }
+        // What is left of it, in cinnabar
+        Brush {
+            anchors.fill: parent
+            radius: dial.radius
+            thickness: dial.thickness
+            color: view.plasmoidItem.cinnabar
+            startAngle: -90
+            sweep: 360 * dial.fraction
         }
 
         ColumnLayout {
@@ -73,6 +59,8 @@ ColumnLayout {
                 horizontalAlignment: Text.AlignHCenter
                 text: view.done ? i18n("Done") : view.plasmoidItem.clock
                 textFormat: Text.PlainText
+                font.family: view.plasmoidItem.serif
+                font.weight: Font.Light
                 font.pixelSize: Math.max(12, dial.radius * 0.5)
                 font.features: { "tnum": 1 }
                 opacity: view.session.state === "paused" ? 0.6 : 1
@@ -84,6 +72,7 @@ ColumnLayout {
                     ? i18np("%1 infusion", "%1 infusions", view.session.steeps.length)
                     : i18n("Infusion %1 of %2", view.session.current + 1, view.session.steeps.length)
                 textFormat: Text.PlainText
+                font.family: view.plasmoidItem.serif
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: 8
                 opacity: 0.7
@@ -124,6 +113,7 @@ ColumnLayout {
         PlasmaComponents.Button {
             visible: view.done
             icon.source: view.plasmoidItem.gaiwan
+            icon.color: Kirigami.Theme.textColor
             text: i18n("New Session")
             onClicked: view.plasmoidItem.close()
         }
@@ -162,6 +152,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
             font.bold: changed
+            font.family: view.plasmoidItem.serif
             font.features: { "tnum": 1 }
             opacity: view.done ? 0.5 : 1
             text: i18nc("infusion number · its time", "#%1 · %2", view.session.current + 1, Tea.formatDuration(seconds))

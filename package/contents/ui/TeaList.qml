@@ -13,6 +13,7 @@ ColumnLayout {
     // Most recently used first
     required property var teas
     required property string icon
+    required property string fontFamily
     signal chosen(var tea)
 
     readonly property Kirigami.Action configureAction: Kirigami.Action {
@@ -94,6 +95,8 @@ ColumnLayout {
                         Layout.fillWidth: true
                         text: item.modelData.name
                         textFormat: Text.PlainText
+                        font.family: view.fontFamily
+                        font.pixelSize: Kirigami.Theme.defaultFont.pixelSize * 1.1
                         elide: Text.ElideRight
                     }
                     PlasmaComponents.Label {
