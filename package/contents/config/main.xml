@@ -12,8 +12,9 @@
     <entry name="soundEnabled" type="Bool">
       <default>true</default>
     </entry>
+    <!-- Empty: the built-in sound, "Zen Tone High" by Alex_Jauk (Pixabay) -->
     <entry name="soundFile" type="String">
-      <default>/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga</default>
+      <default></default>
     </entry>
     <entry name="soundVolume" type="Int">
       <default>80</default>

@@ -46,6 +46,16 @@ KCM.SimpleKCM {
             QQC2.TextField {
                 id: soundFile
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+                placeholderText: i18n("Zen Tone High (built in)")
+            }
+            QQC2.Button {
+                icon.name: "edit-undo"
+                text: i18n("Use the built-in sound")
+                display: QQC2.AbstractButton.IconOnly
+                visible: soundFile.text !== ""
+                onClicked: soundFile.text = ""
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: hovered
             }
             QQC2.Button {
                 icon.name: "document-open"

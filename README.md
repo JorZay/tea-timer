@@ -21,3 +21,7 @@ The file looks like this; subtitle and temperature (°C) are optional:
 
 A bare list of teas also imports, and so does an export of a tea app whose
 teas list their times as "infusions": [{"duration": seconds}, ...].
+
+The built-in alert sound is "Zen Tone High" by Alex_Jauk
+(https://pixabay.com/sound-effects/film-special-effects-zen-tone-high-202554/),
+used under the Pixabay Content License.
