@@ -18,7 +18,7 @@ Window {
     component Stub: QtObject {
         property var session: null
         property var teas: win.teas
-        property url gaiwan: Qt.resolvedUrl("../icons/gaiwan.svg")
+        property url teaIcon: Qt.resolvedUrl("../icons/cha.svg")
         property bool expanded: true
         property bool alerting: false
         property string serif: "Noto Serif CJK SC"

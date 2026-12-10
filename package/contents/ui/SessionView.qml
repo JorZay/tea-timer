@@ -112,7 +112,7 @@ ColumnLayout {
         }
         PlasmaComponents.Button {
             visible: view.done
-            icon.source: view.plasmoidItem.gaiwan
+            icon.source: view.plasmoidItem.teaIcon
             icon.color: Kirigami.Theme.textColor
             text: i18n("New Session")
             onClicked: view.plasmoidItem.close()

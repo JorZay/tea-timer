@@ -107,7 +107,7 @@ PlasmaExtras.Representation {
         id: teaList
         TeaList {
             teas: full.plasmoidItem.teas
-            icon: full.plasmoidItem.gaiwan
+            icon: full.plasmoidItem.teaIcon
             fontFamily: full.plasmoidItem.serif
             onChosen: tea => full.plasmoidItem.open(tea)
         }

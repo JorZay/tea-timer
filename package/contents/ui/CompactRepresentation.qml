@@ -65,7 +65,7 @@ MouseArea {
             Layout.alignment: Qt.AlignCenter
             Layout.preferredWidth: compact.iconSize
             Layout.preferredHeight: compact.iconSize
-            source: compact.plasmoidItem.gaiwan
+            source: compact.plasmoidItem.teaIcon
             isMask: true
             color: Kirigami.Theme.textColor
             active: compact.containsMouse

@@ -12,7 +12,7 @@ PlasmoidItem {
     readonly property var lastUsed: Tea.parseLastUsed(Plasmoid.configuration.lastUsed)
     // Most recently used first
     readonly property var teas: Tea.byLastUsed(Tea.parseTeas(Plasmoid.configuration.teas), lastUsed)
-    readonly property url gaiwan: Qt.resolvedUrl("../icons/gaiwan.svg")
+    readonly property url teaIcon: Qt.resolvedUrl("../icons/cha.svg")
     // Oriental look: serif type and cinnabar ink
     readonly property string serif: "Noto Serif CJK SC"
     readonly property color cinnabar: "#c23a2b"
@@ -126,7 +126,7 @@ PlasmoidItem {
         componentName: "plasma_workspace"
         eventId: "notification"
         // A path is also accepted here, but not a file: URL
-        iconName: root.gaiwan.toString().replace(/^file:\/\//, "")
+        iconName: root.teaIcon.toString().replace(/^file:\/\//, "")
         urgency: Notification.HighUrgency
         autoDelete: false
     }
@@ -141,7 +141,7 @@ PlasmoidItem {
         }
     }
 
-    Plasmoid.icon: gaiwan
+    Plasmoid.icon: teaIcon
     // NeedsAttention also brings back a hidden panel
     Plasmoid.status: alerting ? PlasmaCore.Types.NeedsAttentionStatus
         : steeping ? PlasmaCore.Types.ActiveStatus

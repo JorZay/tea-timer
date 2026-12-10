@@ -4,7 +4,7 @@ import org.kde.plasma.configuration
 ConfigModel {
     ConfigCategory {
         name: i18n("Teas")
-        icon: Qt.resolvedUrl("../icons/gaiwan.svg")
+        icon: Qt.resolvedUrl("../icons/cha.svg")
         source: "configTeas.qml"
     }
     ConfigCategory {
