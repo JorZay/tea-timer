@@ -1,8 +1,11 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs as Dialogs
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as P5Support
 
 import "../code/tea.js" as Tea
 
@@ -23,11 +26,32 @@ KCM.ScrollViewKCM {
         written = cfg_teas;
         teaModel.clear();
         for (const tea of Tea.parseTeas(cfg_teas)) {
-            teaModel.append({ teaId: tea.id, name: tea.name, subtitle: tea.subtitle, temperature: tea.temperature ? String(tea.temperature) : "", steeps: Tea.formatSteeps(tea.steeps), valid: JSON.stringify(tea.steeps) });
+            append(tea);
         }
     }
 
+    function append(tea) {
+        teaModel.append({
+            teaId: tea.id,
+            name: tea.name,
+            subtitle: tea.subtitle,
+            temperature: tea.temperature ? String(tea.temperature) : "",
+            steeps: Tea.formatSteeps(tea.steeps),
+            valid: JSON.stringify(tea.steeps)
+        });
+    }
+
+    // The teas as they would be saved, including changes not applied yet
+    function current() {
+        return Tea.parseTeas(JSON.stringify(collect()));
+    }
+
     function store() {
+        written = JSON.stringify(collect());
+        cfg_teas = written;
+    }
+
+    function collect() {
         const teas = [];
         for (let i = 0; i < teaModel.count; i++) {
             const row = teaModel.get(i);
@@ -44,17 +68,167 @@ KCM.ScrollViewKCM {
                 });
             }
         }
-        written = JSON.stringify(teas);
-        cfg_teas = written;
+        return teas;
+    }
+
+    // Import and export --------------------------------------------------
+
+    // Teas read from a file, waiting for "Replace" or "Add"
+    property var imported: []
+
+    function localPath(url) {
+        return decodeURIComponent(url.toString().replace(/^file:\/\//, ""));
+    }
+
+    function report(type, text) {
+        message.type = type;
+        message.text = text;
+        message.visible = true;
+    }
+
+    function importFile(path) {
+        shell.run("cat -- " + Tea.shellQuote(path), (code, out, err) => {
+            if (code !== 0) {
+                report(Kirigami.MessageType.Error, i18n("Could not read %1: %2", path, err.trim()));
+                return;
+            }
+            const result = Tea.importTeas(out);
+            if (result.error) {
+                report(Kirigami.MessageType.Error,
+                    result.error === "json" ? i18n("%1 is not a JSON file.", path)
+                    : result.error === "format" ? i18n("%1 has no list of teas.", path)
+                    : i18n("%1 has no tea with a name and valid times.", path));
+                return;
+            }
+            imported = result.teas;
+            importSkipped = result.skipped;
+            if (teaModel.count === 0) {
+                finishImport(true);
+            } else {
+                importChoice.open();
+            }
+        });
+    }
+
+    property int importSkipped: 0
+
+    function finishImport(replace) {
+        if (replace) {
+            teaModel.clear();
+        }
+        const taken = new Set();
+        for (let i = 0; i < teaModel.count; i++) {
+            taken.add(teaModel.get(i).teaId);
+        }
+        for (const tea of imported) {
+            const id = Tea.uniqueId(tea.id, taken);
+            taken.add(id);
+            append(Object.assign({}, tea, { id: id }));
+        }
+        store();
+        report(importSkipped > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive,
+            i18np("Imported 1 tea.", "Imported %1 teas.", imported.length)
+            + (importSkipped > 0 ? " " + i18np("1 entry without a name or valid times was left out.", "%1 entries without a name or valid times were left out.", importSkipped) : "")
+            + " " + i18n("Apply to keep the changes."));
+        imported = [];
+    }
+
+    function exportFile(path) {
+        const teas = current();
+        shell.run("printf %s " + Tea.shellQuote(Tea.exportTeas(teas)) + " > " + Tea.shellQuote(path), (code, out, err) => {
+            if (code !== 0) {
+                report(Kirigami.MessageType.Error, i18n("Could not write %1: %2", path, err.trim()));
+            } else {
+                report(Kirigami.MessageType.Positive, i18np("Exported 1 tea to %2.", "Exported %1 teas to %2.", teas.length, path));
+            }
+        });
+    }
+
+    // Runs a shell command; QML cannot read or write files by itself
+    P5Support.DataSource {
+        id: shell
+        engine: "executable"
+        property var callbacks: ({})
+
+        function run(command, callback) {
+            callbacks[command] = callback;
+            connectSource(command);
+        }
+
+        onNewData: (source, data) => {
+            const callback = callbacks[source];
+            delete callbacks[source];
+            disconnectSource(source);
+            if (callback) {
+                callback(data["exit code"], data.stdout, data.stderr);
+            }
+        }
+    }
+
+    Dialogs.FileDialog {
+        id: importDialog
+        title: i18n("Import Teas")
+        fileMode: Dialogs.FileDialog.OpenFile
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
+        nameFilters: [i18n("JSON files (%1)", "*.json"), i18n("All files (%1)", "*")]
+        onAccepted: page.importFile(page.localPath(selectedFile))
+    }
+
+    Dialogs.FileDialog {
+        id: exportDialog
+        title: i18n("Export Teas")
+        fileMode: Dialogs.FileDialog.SaveFile
+        defaultSuffix: "json"
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
+        nameFilters: [i18n("JSON files (%1)", "*.json"), i18n("All files (%1)", "*")]
+        onAccepted: page.exportFile(page.localPath(selectedFile))
+    }
+
+    Kirigami.PromptDialog {
+        id: importChoice
+        title: i18n("Import Teas")
+        subtitle: i18np("The file has 1 tea. Replace your teas with it, or add it to them?",
+            "The file has %1 teas. Replace your teas with them, or add them to yours?", page.imported.length)
+        standardButtons: Kirigami.Dialog.Cancel
+        customFooterActions: [
+            Kirigami.Action {
+                icon.name: "edit-paste"
+                text: i18n("Replace")
+                onTriggered: {
+                    page.finishImport(true);
+                    importChoice.close();
+                }
+            },
+            Kirigami.Action {
+                icon.name: "list-add"
+                text: i18n("Add")
+                onTriggered: {
+                    page.finishImport(false);
+                    importChoice.close();
+                }
+            }
+        ]
+        onRejected: page.imported = []
     }
 
     ListModel {
         id: teaModel
     }
 
-    header: QQC2.Label {
-        text: i18n("Write the time of each infusion in order, separated by commas: 5, 5, 10, 15, 1:30. Plain numbers are seconds; 1:30, 90s and 1m30s also work.")
-        wrapMode: Text.Wrap
+    header: ColumnLayout {
+        spacing: Kirigami.Units.smallSpacing
+
+        Kirigami.InlineMessage {
+            id: message
+            Layout.fillWidth: true
+            showCloseButton: true
+            visible: false
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            text: i18n("Write the time of each infusion in order, separated by commas: 5, 5, 10, 15, 1:30. Plain numbers are seconds; 1:30, 90s and 1m30s also work.")
+            wrapMode: Text.Wrap
+        }
     }
 
     view: ListView {
@@ -219,6 +393,20 @@ KCM.ScrollViewKCM {
                 teaModel.append({ teaId: Tea.newTeaId(Date.now(), Math.random()), name: "", subtitle: "", temperature: "", steeps: "", valid: "" });
                 list.positionViewAtEnd();
             }
+        }
+        Item {
+            Layout.fillWidth: true
+        }
+        QQC2.Button {
+            icon.name: "document-import"
+            text: i18n("Import…")
+            onClicked: importDialog.open()
+        }
+        QQC2.Button {
+            icon.name: "document-export"
+            text: i18n("Export…")
+            enabled: list.count > 0
+            onClicked: exportDialog.open()
         }
     }
 }

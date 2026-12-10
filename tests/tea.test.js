@@ -110,3 +110,42 @@ test("search in title and subtitle", () => {
     for (const q of ["oolong", "green western", "sencha"]) assert.ok(!Tea.matches(green, q), q);
     assert.ok(Tea.matches({ name: "Té verd", subtitle: "" }, "te verd"));
 });
+
+test("export, then import", () => {
+    const teas = [
+        { id: "a", name: "Green", subtitle: "Spring picking", temperature: 80, steeps: [15, 20] },
+        { id: "b", name: "Black", subtitle: "", temperature: 0, steeps: [10] }];
+    const text = Tea.exportTeas(teas);
+    assert.deepStrictEqual(JSON.parse(text).teas[1], { id: "b", name: "Black", steeps: [10] });
+    assert.deepStrictEqual(Tea.importTeas(text), { teas: teas, skipped: 0, error: null });
+    assert.deepStrictEqual(Tea.importTeas(JSON.stringify(teas)).teas, teas);
+});
+
+test("import a tea app export", () => {
+    const app = { version: 1, teaVesselSizeMlPref: 100, teas: [
+        { id: 0.25, name: "Hojicha", temperature: 90, gPer100Ml: 2, infusions: [{ duration: 30 }, { duration: 45 }], subtitle: "Roasted", rating: null },
+        { id: 0.53, name: "Silver Needle", temperature: 75, infusions: [{ duration: 40 }], subtitle: "Spring" },
+        { id: 0.53, name: "Same id", infusions: [{ duration: 5 }] },
+        { id: 0.9, name: "No times", infusions: [] },
+        { name: "", infusions: [{ duration: 5 }] }] };
+    const r = Tea.importTeas(JSON.stringify(app));
+    assert.strictEqual(r.error, null);
+    assert.strictEqual(r.skipped, 2);
+    assert.deepStrictEqual(r.teas[0], { id: "0.25", name: "Hojicha", subtitle: "Roasted", temperature: 90, steeps: [30, 45] });
+    assert.deepStrictEqual(r.teas.map(t => t.id), ["0.25", "0.53", "0.53-2"]);
+    assert.strictEqual(r.teas[2].temperature, 0);
+});
+
+test("import errors", () => {
+    assert.strictEqual(Tea.importTeas("{").error, "json");
+    assert.strictEqual(Tea.importTeas('{"a":1}').error, "format");
+    assert.strictEqual(Tea.importTeas("[]").error, "empty");
+    assert.strictEqual(Tea.importTeas('[{"name":"x","steeps":[0]}]').error, "empty");
+});
+
+test("shell quoting", () => {
+    assert.strictEqual(Tea.shellQuote("/home/a b/it's.json"), "'/home/a b/it'\\''s.json'");
+    const { execFileSync } = require("node:child_process");
+    for (const s of ["it's", "a b", "$(echo x)", "`x`", "\\n", "茶 \"q\""])
+        assert.strictEqual(execFileSync("sh", ["-c", "printf %s " + Tea.shellQuote(s)]).toString(), s);
+});

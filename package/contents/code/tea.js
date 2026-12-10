@@ -287,3 +287,75 @@ function matches(tea, query) {
     const text = fold(tea.name + " " + tea.subtitle);
     return words.every(w => text.includes(w));
 }
+
+// Quoted for sh: the file paths of import and export go through a shell
+function shellQuote(text) {
+    return "'" + String(text).replace(/'/g, "'\\''") + "'";
+}
+
+function exportTeas(teas) {
+    return JSON.stringify({
+        format: "tea-infusions",
+        version: 1,
+        teas: teas.map(t => {
+            const tea = { id: t.id, name: t.name };
+            if (t.subtitle) {
+                tea.subtitle = t.subtitle;
+            }
+            if (t.temperature) {
+                tea.temperature = t.temperature;
+            }
+            tea.steeps = t.steeps;
+            return tea;
+        })
+    }, null, 2)
+        // each list of times on one line
+        .replace(/\[\s+([\d,\s]+?)\s+\]/g, (m, list) => "[" + list.split(/,\s*/).join(", ") + "]") + "\n";
+}
+
+// An id not in taken (a Set), based on id
+function uniqueId(id, taken) {
+    let result = id;
+    for (let n = 2; taken.has(result); n++) {
+        result = id + "-" + n;
+    }
+    return result;
+}
+
+// Reads an export of this widget, a bare list of teas, or a tea app export
+// whose teas have "infusions": [{"duration": seconds}, ...].
+// -> { teas, skipped, error }: error is "json", "format" or "empty", else null
+function importTeas(text) {
+    let data;
+    try {
+        data = JSON.parse(text);
+    } catch (e) {
+        return { teas: [], skipped: 0, error: "json" };
+    }
+    const list = Array.isArray(data) ? data : data && Array.isArray(data.teas) ? data.teas : null;
+    if (!list) {
+        return { teas: [], skipped: 0, error: "format" };
+    }
+    const teas = [];
+    const taken = new Set();
+    let skipped = 0;
+    for (const t of list) {
+        const name = t && typeof t.name === "string" ? t.name.trim() : "";
+        const steeps = !t ? null
+            : Array.isArray(t.steeps) ? t.steeps
+            : Array.isArray(t.infusions) ? t.infusions.map(i => i && typeof i === "object" ? i.duration : i)
+            : null;
+        if (name === "" || !validSteeps(steeps)) {
+            skipped++;
+            continue;
+        }
+        const subtitle = subtitleOf(t).trim();
+        const id = typeof t.id === "string" && t.id !== "" ? t.id
+            : typeof t.id === "number" ? String(t.id)
+            : name + "\n" + subtitle;
+        const tea = { id: uniqueId(id, taken), name: name, subtitle: subtitle, temperature: temperatureOf(t), steeps: steeps.slice() };
+        taken.add(tea.id);
+        teas.push(tea);
+    }
+    return { teas: teas, skipped: skipped, error: teas.length > 0 ? null : "empty" };
+}
