@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- JSON: [{"id": string, "name": string, "subtitle": string, "temperature": °C, "steeps": [seconds, ...]}, ...];
+         name is the title; subtitle and temperature may be missing, temperature 0 means none -->
+    <entry name="teas" type="String">
+      <default>[{"id":"green","name":"Green","steeps":[15,15,20,30,45]},{"id":"white","name":"White","steeps":[20,20,30,40,60,90]},{"id":"oolong","name":"Oolong","steeps":[10,10,15,20,30,45,60]},{"id":"black","name":"Black","steeps":[10,10,15,20,30,45]},{"id":"pu-erh","name":"Pu-erh","steeps":[5,5,10,15,20,30,45,60]}]</default>
+    </entry>
+    <entry name="soundEnabled" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="soundFile" type="String">
+      <default>/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga</default>
+    </entry>
+    <entry name="soundVolume" type="Int">
+      <default>80</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="soundRepeats" type="Int">
+      <default>3</default>
+      <min>1</min>
+      <max>50</max>
+    </entry>
+    <entry name="showNotification" type="Bool">
+      <default>true</default>
+    </entry>
+    <!-- JSON: {tea id: time of its last use, in ms since the epoch}, to list the teas in that order -->
+    <entry name="lastUsed" type="String">
+      <default></default>
+    </entry>
+    <!-- The running session as JSON, so that it survives a Plasma restart -->
+    <entry name="session" type="String">
+      <default></default>
+    </entry>
+  </group>
+</kcfg>

@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "Utilities",
+        "Description": "Time each infusion of a tea session, and adjust the next ones as you go",
+        "Icon": "kteatime",
+        "Id": "local.teatimer",
+        "License": "GPL-3.0-or-later",
+        "Name": "Tea Infusions",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
