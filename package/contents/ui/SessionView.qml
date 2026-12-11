@@ -14,7 +14,39 @@ ColumnLayout {
     readonly property int pending: Tea.firstPending(session)
     readonly property bool done: session.state === "done"
 
+    // Previous or next infusion, not while one is steeping
+    function canGo(index) {
+        return !plasmoidItem.steeping && !done && index >= 0 && index < session.steeps.length;
+    }
+
+    function go(index) {
+        if (canGo(index)) {
+            plasmoidItem.acknowledge();
+            plasmoidItem.update(Tea.select(session, index));
+        }
+    }
+
     spacing: Kirigami.Units.largeSpacing
+
+    // The view holds the keyboard focus; its buttons take it only with Tab,
+    // so a click leaves Space to start and pause
+    focus: true
+    Keys.onSpacePressed: plasmoidItem.toggle()
+    Keys.onLeftPressed: go(session.current - 1)
+    Keys.onRightPressed: go(session.current + 1)
+    // Otherwise Esc closes the popup, as before
+    Keys.onEscapePressed: event => {
+        if (plasmoidItem.steeping) {
+            plasmoidItem.update(Tea.cancel(session));
+        } else {
+            event.accepted = false;
+        }
+    }
+
+    // On the desktop, a click on the widget gives it the keys
+    TapHandler {
+        onTapped: view.forceActiveFocus()
+    }
 
     Item {
         id: dial
@@ -84,8 +116,9 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
 
         PlasmaComponents.Button {
+
+            focusPolicy: Qt.TabFocus
             visible: !view.done
-            focus: true
             icon.name: view.plasmoidItem.running ? "media-playback-pause" : "media-playback-start"
             text: view.plasmoidItem.running ? i18n("Pause")
                 : view.session.state === "paused" ? i18n("Resume")
@@ -93,24 +126,28 @@ ColumnLayout {
             onClicked: view.plasmoidItem.toggle()
         }
         PlasmaComponents.Button {
+            focusPolicy: Qt.TabFocus
             visible: view.plasmoidItem.steeping
             icon.name: "media-playback-stop"
             text: i18n("Cancel")
             onClicked: view.plasmoidItem.update(Tea.cancel(view.session))
         }
         PlasmaComponents.Button {
+            focusPolicy: Qt.TabFocus
             visible: view.plasmoidItem.alerting
             icon.name: "notifications-disabled"
             text: i18n("Silence")
             onClicked: view.plasmoidItem.acknowledge()
         }
         PlasmaComponents.Button {
+            focusPolicy: Qt.TabFocus
             visible: view.done
             icon.name: "list-add"
             text: i18n("One More")
             onClicked: view.plasmoidItem.update(Tea.addInfusion(view.session))
         }
         PlasmaComponents.Button {
+            focusPolicy: Qt.TabFocus
             visible: view.done
             icon.source: view.plasmoidItem.teaIcon
             icon.color: Kirigami.Theme.textColor
@@ -124,19 +161,14 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         spacing: Kirigami.Units.smallSpacing
 
-        readonly property bool movable: !view.plasmoidItem.steeping
-
-        function go(index) {
-            view.plasmoidItem.acknowledge();
-            view.plasmoidItem.update(Tea.select(view.session, index));
-        }
-
         PlasmaComponents.ToolButton {
+
+            focusPolicy: Qt.TabFocus
             icon.name: "go-previous"
             text: i18n("Previous infusion")
             display: PlasmaComponents.AbstractButton.IconOnly
-            enabled: parent.movable && !view.done && view.session.current > 0
-            onClicked: parent.go(view.session.current - 1)
+            enabled: view.canGo(view.session.current - 1)
+            onClicked: view.go(view.session.current - 1)
             PlasmaComponents.ToolTip.text: text
             PlasmaComponents.ToolTip.visible: hovered
             PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -159,11 +191,13 @@ ColumnLayout {
         }
 
         PlasmaComponents.ToolButton {
+
+            focusPolicy: Qt.TabFocus
             icon.name: "go-next"
             text: i18n("Next infusion")
             display: PlasmaComponents.AbstractButton.IconOnly
-            enabled: parent.movable && !view.done && view.session.current + 1 < view.session.steeps.length
-            onClicked: parent.go(view.session.current + 1)
+            enabled: view.canGo(view.session.current + 1)
+            onClicked: view.go(view.session.current + 1)
             PlasmaComponents.ToolTip.text: text
             PlasmaComponents.ToolTip.visible: hovered
             PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -200,6 +234,8 @@ ColumnLayout {
                 model: [-5, -1, 1, 5]
 
                 PlasmaComponents.Button {
+
+                    focusPolicy: Qt.TabFocus
                     required property int modelData
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 2.8
                     text: (modelData > 0 ? "+" : "−") + Math.abs(modelData) + "s"
@@ -209,6 +245,8 @@ ColumnLayout {
             }
 
             PlasmaComponents.ToolButton {
+
+                focusPolicy: Qt.TabFocus
                 icon.name: "edit-undo"
                 text: i18n("Back to the template's times")
                 display: PlasmaComponents.AbstractButton.IconOnly

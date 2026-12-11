@@ -12,6 +12,11 @@ A Plasma 6 widget that times the infusions of a tea session.
 - `package/contents/ui/config*.qml`: settings pages
     tools/preview/preview.sh out.png    # render the popup to an image, without Plasma
 
+Keys, while the popup is open (on the desktop, after a click on the widget):
+in the tea list, type to search, Up and Down to move, Enter to choose; in a
+session, Space starts, pauses and resumes, Left and Right go to the previous
+or next infusion, and Esc cancels the infusion that is steeping.
+
 Teas can be imported and exported as JSON from the Teas settings page.
 The file looks like this; subtitle and temperature (°C) are optional:
 

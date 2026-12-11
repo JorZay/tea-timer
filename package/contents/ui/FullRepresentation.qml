@@ -99,7 +99,14 @@ PlasmaExtras.Representation {
         Loader {
             id: content
             anchors.fill: parent
+            focus: true
             sourceComponent: full.session ? sessionView : teaList
+            // Starting a session hands the keys to it
+            onLoaded: {
+                if (full.session) {
+                    item.forceActiveFocus();
+                }
+            }
         }
     }
 
@@ -113,11 +120,16 @@ PlasmaExtras.Representation {
         }
     }
 
-    // Each time the popup opens on the list, start a new search
+    // Each time the popup opens: a new search on the list, or the keys to the session
     Connections {
         target: full.plasmoidItem
         function onExpandedChanged() {
-            if (full.plasmoidItem.expanded && !full.session && content.item) {
+            if (!full.plasmoidItem.expanded || !content.item) {
+                return;
+            }
+            if (full.session) {
+                content.item.forceActiveFocus();
+            } else {
                 content.item.focusSearch();
             }
         }
