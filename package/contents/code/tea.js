@@ -275,6 +275,31 @@ function byLastUsed(teas, lastUsed) {
         .map(entry => entry.tea);
 }
 
+// What every instance of the widget shares, kept in each one's settings as a
+// copy: "changed" is when it last changed, in ms since the epoch
+function sharedKeys() {
+    return ["teas", "lastUsed", "session", "soundEnabled", "soundFile", "soundVolume",
+        "soundRepeats", "showNotification", "changed"];
+}
+
+// The newer of two copies of the shared state; on a tie, the one in use
+function newer(current, copy) {
+    return !current || (copy.changed || 0) > (current.changed || 0) ? copy : current;
+}
+
+// The values of keys that differ between two copies, or null if none do
+function differences(current, copy, keys) {
+    const result = {};
+    let any = false;
+    for (const key of keys) {
+        if (key in copy && copy[key] !== current[key]) {
+            result[key] = copy[key];
+            any = true;
+        }
+    }
+    return any ? result : null;
+}
+
 // Lower case and without accents, so that "te" finds "Té"
 function fold(text) {
     const s = String(text).toLowerCase();

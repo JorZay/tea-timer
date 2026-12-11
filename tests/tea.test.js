@@ -149,3 +149,23 @@ test("shell quoting", () => {
     for (const s of ["it's", "a b", "$(echo x)", "`x`", "\\n", "茶 \"q\""])
         assert.strictEqual(execFileSync("sh", ["-c", "printf %s " + Tea.shellQuote(s)]).toString(), s);
 });
+
+test("shared state: the newest copy wins, a tie keeps the one in use", () => {
+    const a = { teas: "[]", changed: 0 }, b = { teas: "[1]", changed: 0 }, c = { teas: "[2]", changed: 5 };
+    assert.strictEqual(Tea.newer(null, a), a);
+    assert.strictEqual(Tea.newer(a, b), a);
+    assert.strictEqual(Tea.newer(a, c), c);
+    assert.strictEqual(Tea.newer(c, a), c);
+    assert.strictEqual(Tea.newer({ teas: "[]" }, c), c);
+    assert.ok(Tea.sharedKeys().includes("session") && Tea.sharedKeys().includes("changed"));
+});
+
+test("shared state: differences", () => {
+    const keys = ["teas", "soundVolume", "soundEnabled"];
+    const shared = { teas: "[]", soundVolume: 80, soundEnabled: true, session: "x" };
+    assert.strictEqual(Tea.differences(shared, { teas: "[]", soundVolume: 80, soundEnabled: true }, keys), null);
+    assert.deepStrictEqual(Tea.differences(shared, { teas: "[1]", soundVolume: 80, soundEnabled: false }, keys),
+        { teas: "[1]", soundEnabled: false });
+    // Keys not listed, or missing from the copy, are left alone
+    assert.strictEqual(Tea.differences(shared, { session: "y" }, keys), null);
+});

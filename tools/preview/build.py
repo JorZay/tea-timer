@@ -8,7 +8,7 @@ shim = '''
     function i18nc(c, s, ...a) { return __fmt(s, a); }
     function i18np(s, p, n, ...a) { return __fmt(n === 1 ? s : p, [n, ...a]); }
 '''
-for f in (dst / "contents/ui").glob("*.qml"):
+for f in (dst / "contents/ui").rglob("*.qml"):
     t = f.read_text()
     # after the opening brace of the root object (first line ending in "{" at column 0)
     m = re.search(r'^\S[^\n]*\{\n', t, re.M)

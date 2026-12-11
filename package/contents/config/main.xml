@@ -33,6 +33,11 @@
     <entry name="lastUsed" type="String">
       <default></default>
     </entry>
+    <!-- When the settings shared by every instance last changed, in ms since the epoch:
+         at startup the instance with the newest copy wins -->
+    <entry name="changed" type="Double">
+      <default>0</default>
+    </entry>
     <!-- The running session as JSON, so that it survives a Plasma restart -->
     <entry name="session" type="String">
       <default></default>

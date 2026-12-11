@@ -1,143 +1,80 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.notification
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
 import "../code/tea.js" as Tea
+import "shared"
 
 PlasmoidItem {
     id: root
 
-    readonly property var lastUsed: Tea.parseLastUsed(Plasmoid.configuration.lastUsed)
-    // Most recently used first
-    readonly property var teas: Tea.byLastUsed(Tea.parseTeas(Plasmoid.configuration.teas), lastUsed)
-    readonly property url teaIcon: Qt.resolvedUrl("../icons/cha.svg")
+    // The session, the teas and the alert are the same in every instance
+    readonly property var teas: Shared.teas
+    readonly property url teaIcon: Shared.teaIcon
     // Oriental look: serif type and cinnabar ink
     readonly property string serif: "Noto Serif CJK SC"
     readonly property color cinnabar: "#c23a2b"
 
-    property var session: null
-    property real now: Date.now()
-    // An infusion is over and nobody has reacted to it yet
-    property bool alerting: false
+    readonly property var session: Shared.session
+    readonly property bool alerting: Shared.alerting
+    readonly property bool running: Shared.running
+    readonly property bool steeping: Shared.steeping
+    readonly property real remaining: Shared.remaining
+    readonly property string clock: Shared.clock
 
-    readonly property bool running: session !== null && session.state === "running"
-    readonly property bool steeping: session !== null && Tea.isSteeping(session)
-    readonly property real remaining: session ? Tea.remainingMs(session, now) : 0
-    readonly property string clock: Tea.formatClock(remaining)
+    function update(next) { Shared.update(next); }
+    function acknowledge() { Shared.acknowledge(); }
+    function open(tea) { Shared.open(tea); }
+    function close() { Shared.close(); }
+    function toggle() { Shared.toggle(); }
 
-    function update(next) {
-        now = Date.now();
-        session = next;
-        Plasmoid.configuration.session = next ? JSON.stringify(next) : "";
+    // This instance's settings, as a copy of the shared ones
+    function copy() {
+        const result = {};
+        for (const key of Tea.sharedKeys()) {
+            result[key] = Plasmoid.configuration[key];
+        }
+        return result;
+    }
+
+    property bool saving: false
+
+    function save() {
+        saving = true;
+        for (const key of Tea.sharedKeys()) {
+            if (Plasmoid.configuration[key] !== Shared.config[key]) {
+                Plasmoid.configuration[key] = Shared.config[key];
+            }
+        }
+        saving = false;
         Plasmoid.configuration.writeConfig();
     }
 
-    function acknowledge() {
-        alerting = false;
-        bell.silence();
-        notification.close();
-    }
-
-    function open(tea) {
-        acknowledge();
-        Plasmoid.configuration.lastUsed = JSON.stringify(Tea.markUsed(lastUsed, tea.id, Date.now(), teas));
-        update(Tea.newSession(tea));
-    }
-
-    function close() {
-        acknowledge();
-        update(null);
-    }
-
-    function start() {
-        acknowledge();
-        update(Tea.start(session, Date.now()));
-    }
-
-    function pause() {
-        update(Tea.pause(session, Date.now()));
-    }
-
-    function toggle() {
-        if (running) {
-            pause();
-        } else if (session && session.state !== "done") {
-            start();
-        }
-    }
-
-    function finish(silent) {
-        const finished = session.current + 1;
-        update(Tea.finish(session));
-        if (silent) {
-            return;
-        }
-        alerting = true;
-        if (Plasmoid.configuration.soundEnabled) {
-            bell.ring();
-        }
-        if (Plasmoid.configuration.showNotification) {
-            const done = session.state === "done";
-            notification.title = i18n("%1: infusion %2 is ready", session.name, finished);
-            notification.text = done
-                ? i18n("That was the last infusion.")
-                : i18n("Next: infusion %1, %2", session.current + 1, Tea.formatDuration(session.steeps[session.current]));
-            notification.actions = done ? [] : [startNext];
-            notification.sendEvent();
+    // What the settings dialog can change; a change goes to every instance
+    readonly property var settings: ({
+        teas: Plasmoid.configuration.teas,
+        soundEnabled: Plasmoid.configuration.soundEnabled,
+        soundFile: Plasmoid.configuration.soundFile,
+        soundVolume: Plasmoid.configuration.soundVolume,
+        soundRepeats: Plasmoid.configuration.soundRepeats,
+        showNotification: Plasmoid.configuration.showNotification
+    })
+    onSettingsChanged: {
+        if (!saving) {
+            Shared.offer(settings);
         }
     }
 
     Component.onCompleted: {
-        const saved = Tea.parseSession(Plasmoid.configuration.session);
-        if (!saved) {
-            return;
-        }
-        session = saved;
-        // Ended long before Plasma came back: too late to ring
-        if (running && Date.now() - saved.deadline > 60000) {
-            finish(true);
-        }
+        Shared.join(copy());
+        save();
     }
 
-    Timer {
-        interval: 100
-        repeat: true
-        running: root.running
-        triggeredOnStart: true
-        onTriggered: {
-            root.now = Date.now();
-            if (root.now >= root.session.deadline) {
-                root.finish(false);
-            }
-        }
-    }
-
-    Bell {
-        id: bell
-        file: Plasmoid.configuration.soundFile
-        volume: Plasmoid.configuration.soundVolume
-        repeats: Plasmoid.configuration.soundRepeats
-    }
-
-    Notification {
-        id: notification
-        componentName: "plasma_workspace"
-        eventId: "notification"
-        // A path is also accepted here, but not a file: URL
-        iconName: root.teaIcon.toString().replace(/^file:\/\//, "")
-        urgency: Notification.HighUrgency
-        autoDelete: false
-    }
-
-    NotificationAction {
-        id: startNext
-        label: i18n("Start Next Infusion")
-        onActivated: {
-            if (root.session && root.session.state === "ready") {
-                root.start();
-            }
+    Connections {
+        target: Shared
+        function onSaved() {
+            root.save();
         }
     }
 
