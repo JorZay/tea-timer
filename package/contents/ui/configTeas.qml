@@ -36,6 +36,7 @@ KCM.ScrollViewKCM {
             name: tea.name,
             subtitle: tea.subtitle,
             temperature: tea.temperature ? String(tea.temperature) : "",
+            dose: tea.dose ? Tea.formatGrams(tea.dose) : "",
             steeps: Tea.formatSteeps(tea.steeps),
             valid: JSON.stringify(tea.steeps)
         });
@@ -64,6 +65,8 @@ KCM.ScrollViewKCM {
                     subtitle: row.subtitle.trim(),
                     // Text that is not a valid temperature counts as none
                     temperature: Tea.parseTemperature(row.temperature) || 0,
+                    // Likewise for the dose
+                    dose: Tea.parseDose(row.dose) || 0,
                     steeps: JSON.parse(row.valid)
                 });
             }
@@ -244,6 +247,7 @@ KCM.ScrollViewKCM {
             required property string name
             required property string subtitle
             required property string temperature
+            required property string dose
             required property string steeps
 
             readonly property var parsed: Tea.parseSteeps(steeps)
@@ -356,6 +360,26 @@ KCM.ScrollViewKCM {
                     QQC2.Label {
                         text: i18nc("degrees Celsius", "°C")
                     }
+                    QQC2.TextField {
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 3.5
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
+                        placeholderText: i18nc("grams of tea per 100 ml, optional", "Dose")
+                        Accessible.name: i18n("Grams of tea per 100 ml")
+                        horizontalAlignment: Text.AlignRight
+                        inputMethodHints: Qt.ImhFormattedNumbersOnly
+                        color: Tea.parseDose(text) === null ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                        Component.onCompleted: text = row.dose
+                        onTextEdited: {
+                            teaModel.setProperty(row.index, "dose", text);
+                            page.store();
+                        }
+                        QQC2.ToolTip.text: i18n("Grams of tea per 100 ml of water, such as 5 or 5.5; leave empty for none")
+                        QQC2.ToolTip.visible: hovered || activeFocus
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    }
+                    QQC2.Label {
+                        text: i18nc("grams per 100 millilitres", "g/100 ml")
+                    }
                 }
                 QQC2.Label {
                     Layout.column: 1
@@ -390,7 +414,7 @@ KCM.ScrollViewKCM {
             icon.name: "list-add"
             text: i18n("Add Tea")
             onClicked: {
-                teaModel.append({ teaId: Tea.newTeaId(Date.now(), Math.random()), name: "", subtitle: "", temperature: "", steeps: "", valid: "" });
+                teaModel.append({ teaId: Tea.newTeaId(Date.now(), Math.random()), name: "", subtitle: "", temperature: "", dose: "", steeps: "", valid: "" });
                 list.positionViewAtEnd();
             }
         }

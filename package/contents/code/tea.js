@@ -6,6 +6,7 @@
 //   name      tea name (its title)
 //   subtitle  tea subtitle, "" if it has none
 //   temperature  suggested water temperature in °C, 0 if it has none
+//   dose      grams of tea per 100 ml of water, 0 if it has none
 //   template  the tea's configured durations, for "reset"
 //   steeps    durations for this session, in seconds
 //   current   index of the infusion being made, or to be made next
@@ -15,6 +16,8 @@
 
 const MAX_SECONDS = 24 * 3600;
 const MAX_CELSIUS = 100;
+const MAX_DOSE = 100;
+const MAX_VESSEL = 5000;
 
 // "45", "45s", "1:30", "2m", "1m30s", "1m 30" -> seconds; null if not valid
 function parseDuration(text) {
@@ -84,7 +87,7 @@ function parseTeas(json) {
         const teas = JSON.parse(json);
         return Array.isArray(teas)
             ? teas.filter(t => t && typeof t.name === "string" && validSteeps(t.steeps))
-                .map(t => ({ id: idOf(t), name: t.name, subtitle: subtitleOf(t), temperature: temperatureOf(t), steeps: t.steeps }))
+                .map(t => ({ id: idOf(t), name: t.name, subtitle: subtitleOf(t), temperature: temperatureOf(t), dose: doseOf(t), steeps: t.steeps }))
             : [];
     } catch (e) {
         return [];
@@ -124,6 +127,40 @@ function parseTemperature(text) {
     return validTemperature(c) ? c : null;
 }
 
+function doseOf(t) {
+    return validDose(t.dose) ? t.dose : 0;
+}
+
+function validDose(g) {
+    return Number.isFinite(g) && g > 0 && g <= MAX_DOSE;
+}
+
+// Grams per 100 ml: "5", "5.5", "5,5" -> a number, to 0.1 g; "" -> 0 (none);
+// anything else -> null
+function parseDose(text) {
+    const s = String(text).trim().replace(",", ".");
+    if (s === "") {
+        return 0;
+    }
+    const g = /^\d+(\.\d*)?$|^\.\d+$/.test(s) ? Math.round(Number(s) * 10) / 10 : NaN;
+    return validDose(g) ? g : null;
+}
+
+// 5 -> "5", 5.25 -> "5.3"
+function formatGrams(g) {
+    return String(Math.round(g * 10) / 10);
+}
+
+// The vessel's volume in ml, 100 if it is not valid
+function vesselOf(ml) {
+    return Number.isInteger(ml) && ml >= 1 && ml <= MAX_VESSEL ? ml : 100;
+}
+
+// Grams of tea for a vessel, at a dose in grams per 100 ml
+function gramsFor(dose, ml) {
+    return dose * ml / 100;
+}
+
 function parseSession(json) {
     try {
         const s = JSON.parse(json);
@@ -133,7 +170,7 @@ function parseSession(json) {
             && ["ready", "running", "paused", "done"].includes(s.state)
             && (s.state !== "running" || Number.isFinite(s.deadline))
             && (s.state !== "paused" || Number.isFinite(s.remaining));
-        return ok ? Object.assign({}, s, { subtitle: subtitleOf(s), temperature: temperatureOf(s) }) : null;
+        return ok ? Object.assign({}, s, { subtitle: subtitleOf(s), temperature: temperatureOf(s), dose: doseOf(s) }) : null;
     } catch (e) {
         return null;
     }
@@ -144,6 +181,7 @@ function newSession(tea) {
         name: tea.name,
         subtitle: subtitleOf(tea),
         temperature: temperatureOf(tea),
+        dose: doseOf(tea),
         template: tea.steeps.slice(),
         steeps: tea.steeps.slice(),
         current: 0,
@@ -278,7 +316,7 @@ function byLastUsed(teas, lastUsed) {
 // What every instance of the widget shares, kept in each one's settings as a
 // copy: "changed" is when it last changed, in ms since the epoch
 function sharedKeys() {
-    return ["teas", "lastUsed", "session", "soundEnabled", "soundFile", "soundVolume",
+    return ["teas", "lastUsed", "session", "vessel", "soundEnabled", "soundFile", "soundVolume",
         "soundRepeats", "showNotification", "changed"];
 }
 
@@ -330,6 +368,9 @@ function exportTeas(teas) {
             if (t.temperature) {
                 tea.temperature = t.temperature;
             }
+            if (t.dose) {
+                tea.dose = t.dose;
+            }
             tea.steeps = t.steeps;
             return tea;
         })
@@ -378,7 +419,7 @@ function importTeas(text) {
         const id = typeof t.id === "string" && t.id !== "" ? t.id
             : typeof t.id === "number" ? String(t.id)
             : name + "\n" + subtitle;
-        const tea = { id: uniqueId(id, taken), name: name, subtitle: subtitle, temperature: temperatureOf(t), steeps: steeps.slice() };
+        const tea = { id: uniqueId(id, taken), name: name, subtitle: subtitle, temperature: temperatureOf(t), dose: doseOf(t), steeps: steeps.slice() };
         taken.add(tea.id);
         teas.push(tea);
     }

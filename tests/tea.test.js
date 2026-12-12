@@ -79,7 +79,7 @@ test("stored data", () => {
     assert.deepStrictEqual(Tea.parseSession(JSON.stringify(old)), { ...s, subtitle: "", temperature: 0 });
     for (const bad of ["", "null", "{}", "[]", JSON.stringify({ ...s, current: 9 })])
         assert.strictEqual(Tea.parseSession(bad), null);
-    assert.deepStrictEqual(Tea.parseTeas('[{"name":"a","steeps":[]},{"name":"b","steeps":[3]},null]'), [{ id: "b\n", name: "b", subtitle: "", temperature: 0, steeps: [3] }]);
+    assert.deepStrictEqual(Tea.parseTeas('[{"name":"a","steeps":[]},{"name":"b","steeps":[3]},null]'), [{ id: "b\n", name: "b", subtitle: "", temperature: 0, dose: 0, steeps: [3] }]);
     assert.strictEqual(Tea.parseTeas('[{"name":"b","subtitle":"2023 spring","steeps":[3]}]')[0].subtitle, "2023 spring");
     assert.strictEqual(Tea.parseTeas('[{"name":"b","temperature":85,"steeps":[3]}]')[0].temperature, 85);
     assert.strictEqual(Tea.parseTeas('[{"name":"b","temperature":101,"steeps":[3]}]')[0].temperature, 0);
@@ -113,8 +113,8 @@ test("search in title and subtitle", () => {
 
 test("export, then import", () => {
     const teas = [
-        { id: "a", name: "Green", subtitle: "Spring picking", temperature: 80, steeps: [15, 20] },
-        { id: "b", name: "Black", subtitle: "", temperature: 0, steeps: [10] }];
+        { id: "a", name: "Green", subtitle: "Spring picking", temperature: 80, dose: 0, steeps: [15, 20] },
+        { id: "b", name: "Black", subtitle: "", temperature: 0, dose: 0, steeps: [10] }];
     const text = Tea.exportTeas(teas);
     assert.deepStrictEqual(JSON.parse(text).teas[1], { id: "b", name: "Black", steeps: [10] });
     assert.deepStrictEqual(Tea.importTeas(text), { teas: teas, skipped: 0, error: null });
@@ -131,7 +131,7 @@ test("import a tea app export", () => {
     const r = Tea.importTeas(JSON.stringify(app));
     assert.strictEqual(r.error, null);
     assert.strictEqual(r.skipped, 2);
-    assert.deepStrictEqual(r.teas[0], { id: "0.25", name: "Hojicha", subtitle: "Roasted", temperature: 90, steeps: [30, 45] });
+    assert.deepStrictEqual(r.teas[0], { id: "0.25", name: "Hojicha", subtitle: "Roasted", temperature: 90, dose: 0, steeps: [30, 45] });
     assert.deepStrictEqual(r.teas.map(t => t.id), ["0.25", "0.53", "0.53-2"]);
     assert.strictEqual(r.teas[2].temperature, 0);
 });
@@ -168,4 +168,32 @@ test("shared state: differences", () => {
         { teas: "[1]", soundEnabled: false });
     // Keys not listed, or missing from the copy, are left alone
     assert.strictEqual(Tea.differences(shared, { session: "y" }, keys), null);
+});
+
+test("dose in grams per 100 ml", () => {
+    for (const [text, want] of [["5", 5], [" 5.5 ", 5.5], ["5,5", 5.5], ["5.", 5], [".5", 0.5], ["5.25", 5.3], ["", 0],
+        ["0", null], ["101", null], ["x", null], ["-5", null], ["5.5.5", null], ["1e1", null]])
+        assert.strictEqual(Tea.parseDose(text), want, text);
+    assert.strictEqual(Tea.formatGrams(Tea.gramsFor(5.5, 120)), "6.6");
+    assert.strictEqual(Tea.formatGrams(Tea.gramsFor(5, 100)), "5");
+    assert.strictEqual(Tea.vesselOf(150), 150);
+    for (const bad of [0, -1, 1.5, 5001, "120", undefined])
+        assert.strictEqual(Tea.vesselOf(bad), 100);
+    assert.ok(Tea.sharedKeys().includes("vessel"));
+});
+
+test("dose: teas, sessions, export and import", () => {
+    const teas = Tea.parseTeas(JSON.stringify([{ name: "A", dose: 5.5, steeps: [5] }, { name: "B", dose: "x", steeps: [5] }, { name: "C", steeps: [5] }]));
+    assert.deepStrictEqual(teas.map(t => t.dose), [5.5, 0, 0]);
+    const s = Tea.newSession(teas[0]);
+    assert.strictEqual(s.dose, 5.5);
+    assert.strictEqual(Tea.parseSession(JSON.stringify(s)).dose, 5.5);
+    // Sessions saved before doses existed have none
+    const old = Object.assign({}, s);
+    delete old.dose;
+    assert.strictEqual(Tea.parseSession(JSON.stringify(old)).dose, 0);
+    const text = Tea.exportTeas(teas);
+    assert.ok(text.includes('"dose": 5.5'));
+    assert.ok(!/"name": "C",[^}]*dose/.test(text));
+    assert.deepStrictEqual(Tea.importTeas(text).teas.map(t => t.dose), [5.5, 0, 0]);
 });

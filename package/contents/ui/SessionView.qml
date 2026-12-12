@@ -116,7 +116,6 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
 
         PlasmaComponents.Button {
-
             focusPolicy: Qt.TabFocus
             visible: !view.done
             icon.name: view.plasmoidItem.running ? "media-playback-pause" : "media-playback-start"
@@ -162,7 +161,6 @@ ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 
         PlasmaComponents.ToolButton {
-
             focusPolicy: Qt.TabFocus
             icon.name: "go-previous"
             text: i18n("Previous infusion")
@@ -191,7 +189,6 @@ ColumnLayout {
         }
 
         PlasmaComponents.ToolButton {
-
             focusPolicy: Qt.TabFocus
             icon.name: "go-next"
             text: i18n("Next infusion")
@@ -204,57 +201,128 @@ ColumnLayout {
         }
     }
 
-    ColumnLayout {
-        Layout.fillWidth: true
+    // The time adjustment, with the grams for the vessel next to it, or under
+    // it when the widget is too narrow for both
+    GridLayout {
+        // Layouts fill the width by default: this one and its blocks keep
+        // their own, so that the two blocks stay together, in the middle
+        Layout.fillWidth: false
+        Layout.alignment: Qt.AlignHCenter
         Layout.margins: Kirigami.Units.largeSpacing
         Layout.topMargin: 0
-        spacing: Kirigami.Units.smallSpacing
-        enabled: view.pending < view.session.steeps.length
+        // Side by side only with a margin of at least a grid unit on each side
+        columns: vesselBlock.visible
+            && view.width - 2 * Kirigami.Units.gridUnit >= adjust.implicitWidth + columnSpacing + vesselBlock.implicitWidth ? 2 : 1
+        columnSpacing: Kirigami.Units.gridUnit * 1.5
+        rowSpacing: Kirigami.Units.largeSpacing
 
-        PlasmaComponents.Label {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-            opacity: 0.7
-            text: {
-                const last = view.session.steeps.length;
-                const first = view.pending + 1;
-                return first > last ? i18n("No infusions left to adjust")
-                    : first === last ? i18n("Adjust infusion %1", last)
-                    : i18n("Adjust infusions %1 to %2", first, last);
-            }
-        }
-
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
+        ColumnLayout {
+            id: adjust
+            Layout.fillWidth: false
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignBottom
             spacing: Kirigami.Units.smallSpacing
+            enabled: view.pending < view.session.steeps.length
 
-            Repeater {
-                model: [-5, -1, 1, 5]
-
-                PlasmaComponents.Button {
-
-                    focusPolicy: Qt.TabFocus
-                    required property int modelData
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 2.8
-                    text: (modelData > 0 ? "+" : "−") + Math.abs(modelData) + "s"
-                    enabled: Tea.canAdjust(view.session, modelData)
-                    onClicked: view.plasmoidItem.update(Tea.adjust(view.session, modelData))
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                opacity: 0.7
+                text: {
+                    const last = view.session.steeps.length;
+                    const first = view.pending + 1;
+                    return first > last ? i18n("No infusions left to adjust")
+                        : first === last ? i18n("Adjust infusion %1", last)
+                        : i18n("Adjust infusions %1 to %2", first, last);
                 }
             }
 
-            PlasmaComponents.ToolButton {
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: Kirigami.Units.smallSpacing
 
-                focusPolicy: Qt.TabFocus
-                icon.name: "edit-undo"
-                text: i18n("Back to the template's times")
-                display: PlasmaComponents.AbstractButton.IconOnly
-                enabled: Tea.canReset(view.session)
-                onClicked: view.plasmoidItem.update(Tea.reset(view.session))
-                PlasmaComponents.ToolTip.text: text
-                PlasmaComponents.ToolTip.visible: hovered
-                PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                Repeater {
+                    model: [-5, -1, 1, 5]
+
+                    PlasmaComponents.Button {
+                        focusPolicy: Qt.TabFocus
+                        required property int modelData
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 2.8
+                        text: (modelData > 0 ? "+" : "−") + Math.abs(modelData) + "s"
+                        enabled: Tea.canAdjust(view.session, modelData)
+                        onClicked: view.plasmoidItem.update(Tea.adjust(view.session, modelData))
+                    }
+                }
+
+                PlasmaComponents.ToolButton {
+                    focusPolicy: Qt.TabFocus
+                    icon.name: "edit-undo"
+                    text: i18n("Back to the template's times")
+                    display: PlasmaComponents.AbstractButton.IconOnly
+                    enabled: Tea.canReset(view.session)
+                    onClicked: view.plasmoidItem.update(Tea.reset(view.session))
+                    PlasmaComponents.ToolTip.text: text
+                    PlasmaComponents.ToolTip.visible: hovered
+                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                }
+            }
+        }
+
+        // Grams of tea for the vessel, for teas with a dose
+        ColumnLayout {
+            id: vesselBlock
+            Layout.fillWidth: false
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignBottom
+            visible: view.session.dose > 0
+            spacing: Kirigami.Units.smallSpacing
+
+            PlasmaComponents.Label {
+                Layout.alignment: Qt.AlignHCenter
+                text: i18n("Vessel")
+                textFormat: Text.PlainText
+                opacity: 0.7
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: Kirigami.Units.smallSpacing
+
+                PlasmaComponents.SpinBox {
+                    id: vessel
+                    from: 1
+                    to: 5000
+                    stepSize: 10
+                    editable: true
+                    value: view.plasmoidItem.vessel
+                    onValueModified: view.plasmoidItem.setVessel(value)
+                    Accessible.name: i18n("Volume of the vessel in ml")
+                    // Enter or Esc ends the edit and gives the keys back to the session
+                    Keys.onPressed: event => {
+                        if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape].includes(event.key)) {
+                            view.forceActiveFocus();
+                            event.accepted = true;
+                        }
+                    }
+                }
+                PlasmaComponents.Label {
+                    text: i18nc("millilitres", "ml")
+                    textFormat: Text.PlainText
+                    opacity: 0.7
+                }
+                PlasmaComponents.Label {
+                    Layout.leftMargin: Kirigami.Units.smallSpacing
+                    text: i18nc("grams of tea", "%1 g", Tea.formatGrams(Tea.gramsFor(view.session.dose, vessel.value)))
+                    textFormat: Text.PlainText
+                    font.family: view.plasmoidItem.serif
+                    font.bold: true
+                    font.features: { "tnum": 1 }
+                    PlasmaComponents.ToolTip.text: i18n("%1 g of tea per 100 ml", Tea.formatGrams(view.session.dose))
+                    PlasmaComponents.ToolTip.visible: hoverHandler.hovered
+                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    HoverHandler {
+                        id: hoverHandler
+                    }
+                }
             }
         }
     }

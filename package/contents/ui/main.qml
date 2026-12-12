@@ -22,12 +22,15 @@ PlasmoidItem {
     readonly property bool steeping: Shared.steeping
     readonly property real remaining: Shared.remaining
     readonly property string clock: Shared.clock
+    // ml
+    readonly property int vessel: Shared.vessel
 
     function update(next) { Shared.update(next); }
     function acknowledge() { Shared.acknowledge(); }
     function open(tea) { Shared.open(tea); }
     function close() { Shared.close(); }
     function toggle() { Shared.toggle(); }
+    function setVessel(ml) { Shared.setVessel(ml); }
 
     // This instance's settings, as a copy of the shared ones
     function copy() {

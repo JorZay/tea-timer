@@ -22,6 +22,7 @@ QtObject {
     // Most recently used first
     readonly property var teas: config ? Tea.byLastUsed(Tea.parseTeas(config.teas), lastUsed) : []
     readonly property var session: config ? Tea.parseSession(config.session) : null
+    readonly property int vessel: Tea.vesselOf(config ? config.vessel : 100)
     readonly property url teaIcon: Qt.resolvedUrl("../../icons/cha.svg")
 
     property real now: Date.now()
@@ -62,6 +63,12 @@ QtObject {
     function change(fields) {
         config = Object.assign({}, config, fields, { changed: Date.now() });
         saved();
+    }
+
+    function setVessel(ml) {
+        if (Tea.vesselOf(ml) === ml && ml !== vessel) {
+            change({ vessel: ml });
+        }
     }
 
     function update(next) {

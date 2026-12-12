@@ -17,11 +17,15 @@ in the tea list, type to search, Up and Down to move, Enter to choose; in a
 session, Space starts, pauses and resumes, Left and Right go to the previous
 or next infusion, and Esc cancels the infusion that is steeping.
 
+For a tea with a dose, the session shows the grams to use for the vessel's
+volume in ml, which is kept for the next sessions.
+
 Teas can be imported and exported as JSON from the Teas settings page.
-The file looks like this; subtitle and temperature (°C) are optional:
+The file looks like this; subtitle, temperature (°C) and dose (grams of tea
+per 100 ml) are optional:
 
     {"format": "tea-infusions", "version": 1, "teas": [
-      {"id": "green", "name": "Green", "subtitle": "Spring picking", "temperature": 80, "steeps": [15, 15, 20]}
+      {"id": "green", "name": "Green", "subtitle": "Spring picking", "temperature": 80, "dose": 5, "steeps": [15, 15, 20]}
     ]}
 
 A bare list of teas also imports, and so does an export of a tea app whose

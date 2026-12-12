@@ -4,10 +4,17 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- JSON: [{"id": string, "name": string, "subtitle": string, "temperature": °C, "steeps": [seconds, ...]}, ...];
-         name is the title; subtitle and temperature may be missing, temperature 0 means none -->
+    <!-- JSON: [{"id": string, "name": string, "subtitle": string, "temperature": °C, "dose": grams per 100 ml,
+         "steeps": [seconds, ...]}, ...]; name is the title; subtitle, temperature and dose may be missing,
+         temperature and dose 0 mean none -->
     <entry name="teas" type="String">
       <default>[{"id":"green","name":"Green","steeps":[15,15,20,30,45]},{"id":"white","name":"White","steeps":[20,20,30,40,60,90]},{"id":"oolong","name":"Oolong","steeps":[10,10,15,20,30,45,60]},{"id":"black","name":"Black","steeps":[10,10,15,20,30,45]},{"id":"pu-erh","name":"Pu-erh","steeps":[5,5,10,15,20,30,45,60]}]</default>
+    </entry>
+    <!-- The volume of the vessel in ml, to work out the grams of tea from a tea's dose -->
+    <entry name="vessel" type="Int">
+      <default>100</default>
+      <min>1</min>
+      <max>5000</max>
     </entry>
     <entry name="soundEnabled" type="Bool">
       <default>true</default>

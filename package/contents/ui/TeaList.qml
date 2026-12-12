@@ -110,8 +110,9 @@ ColumnLayout {
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
                         visible: text !== ""
-                        text: item.modelData.temperature
-                            ? i18nc("degrees Celsius", "%1 °C", item.modelData.temperature) : ""
+                        text: [item.modelData.temperature ? i18nc("degrees Celsius", "%1 °C", item.modelData.temperature) : "",
+                            item.modelData.dose ? i18nc("grams per 100 millilitres", "%1 g/100 ml", Tea.formatGrams(item.modelData.dose)) : ""]
+                            .filter(part => part !== "").join(" · ")
                         textFormat: Text.PlainText
                         font: Kirigami.Theme.smallFont
                         opacity: 0.7
